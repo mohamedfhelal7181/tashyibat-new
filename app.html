@@ -1513,7 +1513,7 @@ function selfStepsHTML(){
 }
 
 /* ============ 1) المشاريع ============ */
-var BUILD_STAMP='٣٠/١٢ — ٩:٥٥ م';
+var BUILD_STAMP='٣٠/١٢ — ٩:٥٦ م';
 function buildLine(){
   return '<div class="tiny muted center" style="margin:16px 0 6px;opacity:.75;letter-spacing:.2px">الإصدار '+BUILD_STAMP+'</div>';
 }
@@ -2451,9 +2451,16 @@ function priceSmall(pr){
   return num(pr.price);
 }
 function matHasSub(pr){return !!(pr&&pr.sub&&num(pr.per)>0)}
+function halfAllowed(pr){
+  if(!pr)return false;
+  if(String(pr.unit||'')!=='نقلة')return false;
+  var n=normName(pr.name);
+  if(n.indexOf('رتش')>=0)return false;
+  return true;
+}
 function qtyHint(pr){
   var u=(pr&&pr.unit)?String(pr.unit):'';
-  if(u==='نقلة')return 'الكمية — نقلة (نص = 0.5)';
+  if(halfAllowed(pr))return 'الكمية — '+u+' (نص = 0.5)';
   return 'الكمية'+(u?' — '+u:'');
 }
 function priceRowSub(pr){
@@ -2850,7 +2857,7 @@ function grpRowsHTML(p,rec,grp){
     var qtyHTML=hasSub
       ? '<input class="dqty" data-dk="matqb" data-did="'+esc(x.id)+'" type="number" step="any" inputmode="decimal" value="'+(num(x.qb)||'')+'" placeholder="'+esc(pr.unit||'طن')+'">'+
         '<input class="dqty" data-dk="matqs" data-did="'+esc(x.id)+'" type="number" step="any" inputmode="decimal" value="'+(num(x.qs)||'')+'" placeholder="'+esc(pr.sub)+'">'
-      : '<input class="dqty" data-dk="'+(dk==='thaw'?'thawqty':'matqty')+'" data-did="'+esc(x.id)+'" type="text" inputmode="decimal" value="'+esc(x.qty||'')+'" placeholder="'+esc(qtyHint(pr))+'">';
+      : '<input class="dqty" data-dk="'+(dk==='thaw'?'thawqty':'matqty')+'" data-did="'+esc(x.id)+'" type="text" inputmode="'+(halfAllowed(pr)?'decimal':'numeric')+'" value="'+esc(x.qty||'')+'" placeholder="'+esc(qtyHint(pr))+'">';
     return '<div class="ditem"><input class="din" list="dl-'+(grp==='thaw'?'thaw':'mats')+'" data-dk="'+(dk==='thaw'?'thawname':'matname')+'" data-did="'+esc(x.id)+'" type="text" value="'+esc(x.name||'')+'" placeholder="'+(dk==='thaw'?'بند التشوين — مثال: نقلة رمل':'المادة — مثال: أسمنت')+'">'+
       '<div class="dsub">'+qtyHTML+
       '<input class="dam" style="width:'+(hasSub?'80px':'92px')+'" data-dk="'+(dk==='thaw'?'thawamt':'matamt')+'" data-did="'+esc(x.id)+'" type="number" step="any" inputmode="decimal" value="'+(num(x.amount)||'')+'" placeholder="السعر">'+
