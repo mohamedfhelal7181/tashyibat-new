@@ -1513,7 +1513,7 @@ function selfStepsHTML(){
 }
 
 /* ============ 1) المشاريع ============ */
-var BUILD_STAMP='٣٠/١٢ — ١٠:٠٠ م';
+var BUILD_STAMP='٣٠/١٢ — ١٠:٠٢ م';
 function buildLine(){
   return '<div class="tiny muted center" style="margin:16px 0 6px;opacity:.75;letter-spacing:.2px">الإصدار '+BUILD_STAMP+'</div>';
 }
@@ -2702,6 +2702,49 @@ function addItemLine(grp,name){
   var ins=document.querySelectorAll('input[data-did="'+line.id+'"]');
   if(ins.length>1){try{ins[1].focus()}catch(e){}}
 }
+function manualMatForm(grp){
+  var isThaw=(grp==='thaw');
+  var body=
+    fld('اسم الحاجة','<input id="f-mname" type="text" placeholder="مثال: لزق سيراميك">')+
+    fld('السعر اللي دفعته (ج.م)','<input id="f-mprice" type="number" step="any" inputmode="decimal" placeholder="0">','لو الحاجة بسعر الوحدة، اكتب سعر الوحدة وبعدها اكتب الكمية في السطر');
+  openSheet(isThaw?'إضافة تشوين بسعرك':'إضافة مؤنة بسعرك',body,function(){
+    var nm=val('f-mname'),pr=num(val('f-mprice'));
+    if(!nm){toast('اكتب اسم الحاجة');return false}
+    var p=byId(S.projects,DR.pid);if(!p)return false;
+    var rec=dailyEnsure(p.id,DR.date);
+    var arr=dailyArr(rec,grp);
+    var line={id:uid(isThaw?'t':'m'),name:nm,qty:'',amount:pr,manual:true};
+    if(!isThaw){line.qb='';line.qs=''}
+    arr.push(line);save();render(false);toast('اتضافت بسعرك');
+  });
+}
+function copyPricesSheet(pid){
+  var others=S.projects.filter(function(x){return x.id!==pid});
+  if(!others.length){toast('مفيش مشروع تاني تنسخ منه');return}
+  var body='<div class="tiny muted" style="margin-bottom:8px;line-height:1.9">اختار المشروع اللي عايز تبدأ من أسعاره. الأسعار بتتنسخ للمشروع ده بس، والمشروع التاني ما بيتغيرش.</div>';
+  body+='<div class="card tight">'+others.map(function(x){
+    return '<div class="row" data-act="copy-prices-from" data-id="'+x.id+'">'+
+      '<div class="row-main"><div class="row-title">'+esc(x.name)+'</div><div class="row-sub">'+esc(x.city||'')+'</div></div>'+
+      '<div class="row-end"><div class="amt">'+pricesOf(x.id,'mat').length+'</div></div></div>';
+  }).join('')+'</div>';
+  openSheet('انسخ أسعار من مشروع',body,function(){return true},'تمام');
+}
+function copyPricesDo(pid,srcPid){
+  if(!pid||!srcPid||pid===srcPid)return;
+  var n=0;
+  ['mat','thaw'].forEach(function(grp){
+    pricesOf(srcPid,grp).forEach(function(c){
+      var rec=projRec(pid,c.name,grp);
+      if(rec){rec.unit=c.unit;rec.sub=c.sub;rec.per=num(c.per);rec.price=num(c.price)}
+      else{
+        pricesAll().push({id:uid('pr'),projectId:pid,grp:grp,name:c.name,unit:c.unit,sub:c.sub,per:num(c.per),price:num(c.price)});
+      }
+      n++;
+    });
+  });
+  save();closeSheet();render(false);
+  toast('اتنسخ '+n+' سعر — عدّل اللي يختلف');
+}
 function pickItemSheet(pid,grp){
   var list=pricesOf(pid,grp);
   var title=(grp==='thaw')?'اختار بند التشوين':'اختار المادة';
@@ -2899,11 +2942,11 @@ function tabDaily(p){
     }).join('')+'</div>';
   }
   /* 2) المؤن */
-  h+='<div class="sec-head"><h2>٢. المؤن اللي دخلت</h2><button class="btn sm" data-act="daily-add-mat">+ ضيف مؤنة</button></div>';
+  h+='<div class="sec-head"><h2>٢. المؤن اللي دخلت</h2><span><button class="btn sm" data-act="daily-add-mat">+ ضيف مؤنة</button> <button class="btn sm ghost" data-act="manual-mat">+ بسعرك</button></span></div>';
   if(!rec.mats.length)h+='<div class="card">'+emptyBox('مفيش مؤن','سجّل اللي دخل الموقع')+'</div>';
   else h+=grpRowsHTML(p,rec,'mat');
   /* 3) التشوين */
-  h+='<div class="sec-head"><h2>٣. التشوين</h2><button class="btn sm" data-act="daily-add-thaw">+ ضيف تشوين</button></div>';
+  h+='<div class="sec-head"><h2>٣. التشوين</h2><span><button class="btn sm" data-act="daily-add-thaw">+ ضيف تشوين</button> <button class="btn sm ghost" data-act="manual-thaw">+ بسعرك</button></span></div>';
   if(!rec.thaw.length)h+='<div class="card">'+emptyBox('مفيش تشوين','سجّل نقلة الرمل أو طن الأسمنت اللي اتحوّل')+'</div>';
   else h+=grpRowsHTML(p,rec,'thaw');
   /* 4) الأعمال */
@@ -2958,6 +3001,7 @@ function tabDaily(p){
 function tabMats(p){
   var mats=pricesOf(p.id,'mat'),thaw=pricesOf(p.id,'thaw');
   var h=head('أسعار الخامات','مادة جديدة','add-price');
+  if(S.projects.length>1)h+='<button class="btn ghost" data-act="copy-prices" style="margin-bottom:10px">انسخ أسعار مشروع تاني</button>';
   h+='<div class="tiny muted" style="margin:-2px 2px 9px;line-height:1.9">دي أسعار المشروع ده لوحده. القايمة بتبدأ من كتالوج الخامات، وأي سعر تعدّله هنا بيخص المشروع ده.</div>';
   function block(title,list,grp,addAct,addLabel,emptyT,emptyS){
     var o='<div class="sec-head"><h2>'+title+'</h2><button class="btn sm" data-act="'+addAct+'">+ '+addLabel+'</button></div>';
@@ -3531,6 +3575,10 @@ document.addEventListener('click',function(e){
   if(act==='add-thaw-price'){priceForm(r.id,null,'thaw');return}
   if(act==='daily-pdf'){printDailyPDF(id);return}
   if(act==='daily-add-mat'){pickItemSheet(DR.pid,'mat');return}
+  if(act==='manual-mat'){manualMatForm('mat');return}
+  if(act==='manual-thaw'){manualMatForm('thaw');return}
+  if(act==='copy-prices'){copyPricesSheet(id||r.id);return}
+  if(act==='copy-prices-from'){copyPricesDo(r.id,id);return}
   if(act==='pick-item'){addItemLine(t.getAttribute('data-grp')||'mat',t.getAttribute('data-id')||'');return}
   if(act==='daily-del'){dailyDel(t.getAttribute('data-dk'),t.getAttribute('data-id'));return}
   if(act==='daily-wa'){dailySend(id);return}
