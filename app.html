@@ -425,7 +425,14 @@ var IC={
 
 /* ============ أدوات ============ */
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
-function num(v){var n=parseFloat(String(v==null?'':v).replace(/[^\d.\-]/g,''));return isFinite(n)?n:0}
+function num(v){
+  var s=String(v==null?'':v);
+  s=s.replace(/[\u0660-\u0669]/g,function(d){return String(d.charCodeAt(0)-0x0660)})
+     .replace(/[\u06F0-\u06F9]/g,function(d){return String(d.charCodeAt(0)-0x06F0)})
+     .replace(/[\u066B\u060C,]/g,'.');
+  var n=parseFloat(s.replace(/[^\d.\-]/g,''));
+  return isFinite(n)?n:0;
+}
 function fmt(n){var x=Math.round(num(n));return x.toLocaleString('en-US')}
 function money(n){return fmt(n)+' ج.م'}
 function pct(a,b){if(!b)return 0;return Math.round(a/b*1000)/10}
@@ -1506,7 +1513,7 @@ function selfStepsHTML(){
 }
 
 /* ============ 1) المشاريع ============ */
-var BUILD_STAMP='٣٠/١٢ — ٩:٥٢ م';
+var BUILD_STAMP='٣٠/١٢ — ٩:٥٥ م';
 function buildLine(){
   return '<div class="tiny muted center" style="margin:16px 0 6px;opacity:.75;letter-spacing:.2px">الإصدار '+BUILD_STAMP+'</div>';
 }
@@ -2444,6 +2451,11 @@ function priceSmall(pr){
   return num(pr.price);
 }
 function matHasSub(pr){return !!(pr&&pr.sub&&num(pr.per)>0)}
+function qtyHint(pr){
+  var u=(pr&&pr.unit)?String(pr.unit):'';
+  if(u==='نقلة')return 'الكمية — نقلة (نص = 0.5)';
+  return 'الكمية'+(u?' — '+u:'');
+}
 function priceRowSub(pr){
   if(!(num(pr.price)>0))return 'من غير سعر';
   var t=pr.unit||'وحدة';
@@ -2838,7 +2850,7 @@ function grpRowsHTML(p,rec,grp){
     var qtyHTML=hasSub
       ? '<input class="dqty" data-dk="matqb" data-did="'+esc(x.id)+'" type="number" step="any" inputmode="decimal" value="'+(num(x.qb)||'')+'" placeholder="'+esc(pr.unit||'طن')+'">'+
         '<input class="dqty" data-dk="matqs" data-did="'+esc(x.id)+'" type="number" step="any" inputmode="decimal" value="'+(num(x.qs)||'')+'" placeholder="'+esc(pr.sub)+'">'
-      : '<input class="dqty" data-dk="'+(dk==='thaw'?'thawqty':'matqty')+'" data-did="'+esc(x.id)+'" type="text" value="'+esc(x.qty||'')+'" placeholder="الكمية'+(pr&&pr.unit?' — '+esc(pr.unit):'')+'">';
+      : '<input class="dqty" data-dk="'+(dk==='thaw'?'thawqty':'matqty')+'" data-did="'+esc(x.id)+'" type="text" inputmode="decimal" value="'+esc(x.qty||'')+'" placeholder="'+esc(qtyHint(pr))+'">';
     return '<div class="ditem"><input class="din" list="dl-'+(grp==='thaw'?'thaw':'mats')+'" data-dk="'+(dk==='thaw'?'thawname':'matname')+'" data-did="'+esc(x.id)+'" type="text" value="'+esc(x.name||'')+'" placeholder="'+(dk==='thaw'?'بند التشوين — مثال: نقلة رمل':'المادة — مثال: أسمنت')+'">'+
       '<div class="dsub">'+qtyHTML+
       '<input class="dam" style="width:'+(hasSub?'80px':'92px')+'" data-dk="'+(dk==='thaw'?'thawamt':'matamt')+'" data-did="'+esc(x.id)+'" type="number" step="any" inputmode="decimal" value="'+(num(x.amount)||'')+'" placeholder="السعر">'+
